@@ -34,6 +34,8 @@ let tray = null;
 let quitting = false;
 let pendingUpdate = !app.isPackaged && process.env.SR_TEST_UPDATE ? { version: process.env.SR_TEST_UPDATE } : null;
 let manualUpdateCheck = false;
+let updateStatus = ""; // "checking" | "downloading" | "latest" | "error"
+let downloadPercent = 0;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -341,11 +343,13 @@ ipcMain.on("bar", (ev, action) => {
   else if (action === "search") overlay("search");
   else if (action === "update") installUpdate();
   else if (action === "newwin") createWindow(isCrm(wc.getURL()) ? wc.getURL() : CRM_URL, false);
-  else if (action === "menu") {
+  else if (action === "logo") {
+    Menu.buildFromTemplate(logoMenu()).popup({ window: e.win, x: mac ? 76 : 6, y: BAR_H });
+  } else if (action === "menu") {
     const { width } = e.win.getContentBounds();
     Menu.buildFromTemplate(menuTemplate(false)).popup({ window: e.win, x: width - (mac ? 40 : 190), y: BAR_H });
   }
-  if (action !== "menu" && action !== "search") wc.focus();
+  if (!["menu", "logo", "search"].includes(action)) wc.focus();
 });
 
 // CRM 화면 위에 띄운 입력창·알림에서 오는 값
@@ -454,6 +458,26 @@ function menuTemplate(forAppMenu) {
   ];
 }
 
+// 별 로고 메뉴 (맥의 사과 메뉴처럼): 버전·업데이트·설정
+function logoMenu() {
+  const settingsMenu = menuTemplate(false).find((m) => m.label === "설정").submenu;
+  let update;
+  if (pendingUpdate) update = { label: `새 버전 ${pendingUpdate.version} 지금 업데이트`, click: () => installUpdate() };
+  else if (updateStatus === "downloading") update = { label: `새 버전 받는 중… ${downloadPercent}%`, enabled: false };
+  else if (updateStatus === "checking") update = { label: "업데이트 확인 중…", enabled: false };
+  else update = { label: updateStatus === "latest" ? "업데이트 확인 (최신 버전이에요)" : "업데이트 확인", click: () => checkForUpdates(true) };
+  return [
+    { label: `스타리뷰 CRM  ·  버전 ${app.getVersion()}`, enabled: false },
+    { type: "separator" },
+    update,
+    { type: "separator" },
+    ...settingsMenu,
+    { label: "단축키 보기", click: showShortcuts },
+    { type: "separator" },
+    { label: "프로그램 종료", click: () => ((quitting = true), app.quit()) },
+  ];
+}
+
 // 맥 위쪽 메뉴 막대: 앱 이름 메뉴와 편집 메뉴(⌘C/⌘V가 동작하려면 필요)를 더한다.
 function appMenu() {
   const t = menuTemplate(true);
@@ -519,7 +543,13 @@ function setupUpdater() {
   ({ autoUpdater } = require("electron-updater"));
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on("checking-for-update", () => (updateStatus = "checking"));
+  autoUpdater.on("download-progress", (p) => {
+    updateStatus = "downloading";
+    downloadPercent = Math.round(p.percent || 0);
+  });
   autoUpdater.on("update-downloaded", (info) => {
+    updateStatus = "";
     pendingUpdate = { version: info.version };
     manualUpdateCheck = false;
     refreshMenus();
@@ -530,13 +560,16 @@ function setupUpdater() {
     dialog.showMessageBox(e ? e.win : undefined, o);
   };
   autoUpdater.on("update-available", (info) => {
+    updateStatus = "downloading";
     if (manualUpdateCheck) box({ type: "info", message: `새 버전 ${info.version}을 받는 중이에요.`, detail: "다 받으면 위쪽에 '업데이트' 버튼이 생겨요." });
   });
   autoUpdater.on("update-not-available", () => {
+    updateStatus = "latest";
     if (manualUpdateCheck) box({ type: "info", message: "최신 버전을 쓰고 있어요.", detail: `현재 버전 ${app.getVersion()}` });
     manualUpdateCheck = false;
   });
   autoUpdater.on("error", (err) => {
+    updateStatus = "error";
     if (manualUpdateCheck) box({ type: "warning", message: "업데이트를 확인하지 못했어요.", detail: String((err && err.message) || err) });
     manualUpdateCheck = false;
   });

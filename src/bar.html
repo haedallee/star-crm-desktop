@@ -13,8 +13,11 @@
   .win .bar { padding-right:146px; } /* 최소화·최대화·닫기 자리 */
   .linux .bar { padding-right:120px; }
   .brand { display:flex; align-items:center; gap:8px; margin-right:6px; font-weight:700; font-size:13.5px; white-space:nowrap; }
+  .brand { padding:0 8px 0 6px; margin-left:-6px; }
   .brand svg { width:18px; height:18px; }
-  .brand small { font-weight:500; color:rgba(255,255,255,.55); font-size:12px; }
+  .brand .chev { width:13px; height:13px; opacity:.6; margin-left:-2px; }
+  .brand .dot { display:none; width:7px; height:7px; border-radius:50%; background:#c6f36b; box-shadow:0 0 0 2px var(--brand); }
+  .brand .dot.on { display:inline-block; }
   button { -webkit-app-region:no-drag; border:0; background:transparent; color:#fff; font:inherit; cursor:pointer;
     height:28px; min-width:28px; padding:0 8px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
   button:hover:not(:disabled) { background:rgba(255,255,255,.12); }
@@ -36,10 +39,12 @@
 </head>
 <body>
 <div class="bar">
-  <div class="brand">
-    <svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z"/></svg>
+  <button class="brand" id="logo" title="스타리뷰 CRM 메뉴 (업데이트, 설정, 버전)">
+    <svg viewBox="0 0 24 24"><path fill="#fff" stroke="none" d="M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z"/></svg>
     스타리뷰 CRM
-  </div>
+    <i class="dot" id="logo-dot"></i>
+    <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
   <button id="back" title="뒤로 (Alt+←)"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button id="forward" title="앞으로 (Alt+→)"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
   <button id="reload" title="새로고침 (F5)"><svg id="reload-ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
@@ -58,7 +63,7 @@
   const b = window.bar;
   document.documentElement.className = b.platform === "darwin" ? "mac" : b.platform === "win32" ? "win" : "linux";
   if (b.platform === "darwin") document.getElementById("kbd").textContent = "⌘K";
-  ["back", "forward", "reload", "home", "search", "update", "newwin", "menu"].forEach((id) => {
+  ["logo", "back", "forward", "reload", "home", "search", "update", "newwin", "menu"].forEach((id) => {
     document.getElementById(id).addEventListener("click", () => b.send(id));
   });
   b.onState((s) => {
@@ -68,6 +73,7 @@
     document.getElementById("reload-ic").classList.toggle("spin", !!s.loading);
     const u = document.getElementById("update");
     u.classList.toggle("on", !!s.update);
+    document.getElementById("logo-dot").classList.toggle("on", !!s.update);
     document.getElementById("update-text").textContent = s.update ? "업데이트 " + s.update : "업데이트";
   });
 </script>
