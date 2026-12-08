@@ -24,10 +24,24 @@
     "productName": "스타리뷰 CRM",
     "executableName": "StarReviewCRM",
     "artifactName": "StarReview-CRM-${os}-${version}.${ext}",
-    "files": ["src/**/*", "build/icon.png", "package.json"],
-    "directories": { "buildResources": "build", "output": "dist" },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico"
     },
     "nsis": {
@@ -41,21 +55,31 @@
     },
     "mac": {
       "target": [
-        { "target": "dmg", "arch": ["universal"] },
-        { "target": "zip", "arch": ["universal"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
       ],
       "icon": "build/icon.png",
       "category": "public.app-category.business",
       "identity": null
     },
-    "dmg": { "artifactName": "StarReview-CRM-Mac-${version}.${ext}" },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "haedallee",
-        "repo": "star-crm-desktop",
-        "releaseType": "draft"
-      }
-    ]
+    "dmg": {
+      "artifactName": "StarReview-CRM-Mac-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "haedallee",
+      "repo": "star-crm-desktop",
+      "releaseType": "draft"
+    }
   }
 }
