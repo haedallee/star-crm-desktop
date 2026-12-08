@@ -37,6 +37,13 @@ let manualUpdateCheck = false;
 let updateStatus = ""; // "checking" | "downloading" | "latest" | "error"
 let downloadPercent = 0;
 
+// 예상 못 한 오류로 오류 창이 뜨지 않게 기록만 남긴다
+process.on("uncaughtException", (err) => {
+  try {
+    fs.appendFileSync(path.join(app.getPath("userData"), "error.log"), `${new Date().toISOString()} ${(err && err.stack) || err}\n`);
+  } catch {}
+});
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -73,12 +80,17 @@ const isCrm = (url) => {
 // ---- 창 목록 ----
 const entries = new Map(); // win.id -> { win, bar, crm }
 const byContents = new Map(); // webContents.id -> entry
-const focusedEntry = () => entries.get((BaseWindow.getFocusedWindow() || {}).id) || (mainWin && entries.get(mainWin.id));
-const allEntries = () => [...entries.values()];
+const alive = (e) => e && !e.win.isDestroyed() && !e.crm.webContents.isDestroyed();
+const focusedEntry = () => {
+  const f = BaseWindow.getFocusedWindow();
+  const e = (f && !f.isDestroyed() && entries.get(f.id)) || (mainWin && !mainWin.isDestroyed() && entries.get(mainWin.id));
+  return alive(e) ? e : null;
+};
+const allEntries = () => [...entries.values()].filter(alive);
 const crmWc = () => focusedEntry() && focusedEntry().crm.webContents;
 
 function sendBarState(e) {
-  if (!e || e.bar.webContents.isDestroyed()) return;
+  if (!e || e.win.isDestroyed() || e.bar.webContents.isDestroyed() || e.crm.webContents.isDestroyed()) return;
   const wc = e.crm.webContents;
   const t = wc.getTitle();
   e.bar.webContents.send("bar-state", {
@@ -91,6 +103,7 @@ function sendBarState(e) {
 }
 
 function layout(e) {
+  if (e.win.isDestroyed()) return;
   const { width, height } = e.win.getContentBounds();
   const top = e.win.isFullScreen() ? 0 : BAR_H;
   e.bar.setBounds({ x: 0, y: 0, width, height: top });
@@ -135,10 +148,12 @@ function createWindow(url = CRM_URL, isMain = true) {
   win.contentView.addChildView(crm);
   win.contentView.addChildView(bar);
 
+  // id는 창이 닫힌 뒤에는 읽을 수 없으니 미리 잡아 둔다
+  const ids = { win: win.id, bar: bar.webContents.id, crm: crm.webContents.id };
   const e = { win, bar, crm };
-  entries.set(win.id, e);
-  byContents.set(bar.webContents.id, e);
-  byContents.set(crm.webContents.id, e);
+  entries.set(ids.win, e);
+  byContents.set(ids.bar, e);
+  byContents.set(ids.crm, e);
 
   layout(e);
   ["resize", "maximize", "unmaximize", "enter-full-screen", "leave-full-screen"].forEach((ev) => win.on(ev, () => layout(e)));
@@ -157,7 +172,7 @@ function createWindow(url = CRM_URL, isMain = true) {
   };
   wc.once("did-finish-load", show);
   wc.once("did-fail-load", show);
-  setTimeout(show, 4000); // 느린 인터넷에서도 창은 먼저 보이게
+  setTimeout(() => !win.isDestroyed() && show(), 4000); // 느린 인터넷에서도 창은 먼저 보이게
 
   wc.on("did-finish-load", () => {
     if (isMain) wc.setZoomLevel(s.zoom || 0);
@@ -165,6 +180,7 @@ function createWindow(url = CRM_URL, isMain = true) {
   });
   ["did-start-loading", "did-stop-loading", "did-navigate", "did-navigate-in-page", "page-title-updated"].forEach((ev) =>
     wc.on(ev, () => {
+      if (win.isDestroyed()) return;
       sendBarState(e);
       const t = wc.getTitle();
       win.setTitle(t && t !== APP_NAME ? `${t} - ${APP_NAME}` : APP_NAME);
@@ -199,10 +215,10 @@ function createWindow(url = CRM_URL, isMain = true) {
     mainWin = win;
     const save = () => {
       if (win.isDestroyed()) return;
-      writeJson("window.json", { ...win.getNormalBounds(), maximized: win.isMaximized(), zoom: wc.getZoomLevel() });
+      writeJson("window.json", { ...win.getNormalBounds(), maximized: win.isMaximized(), zoom: wc.isDestroyed() ? s.zoom || 0 : wc.getZoomLevel() });
     };
     ["resize", "move"].forEach((ev) => win.on(ev, save));
-    wc.on("zoom-changed", () => setTimeout(save, 50));
+    wc.on("zoom-changed", () => setTimeout(() => !wc.isDestroyed() && save(), 50));
     win.on("close", (ev) => {
       save();
       if (settings.keepInTray && !quitting) {
@@ -212,14 +228,15 @@ function createWindow(url = CRM_URL, isMain = true) {
     });
   }
   win.on("closed", () => {
-    entries.delete(win.id);
-    byContents.delete(bar.webContents.id);
-    byContents.delete(crm.webContents.id);
+    entries.delete(ids.win);
+    byContents.delete(ids.bar);
+    byContents.delete(ids.crm);
     if (win === mainWin) mainWin = null;
-    try {
-      bar.webContents.close();
-      crm.webContents.close();
-    } catch {}
+    for (const v of [bar, crm]) {
+      try {
+        if (!v.webContents.isDestroyed()) v.webContents.close();
+      } catch {}
+    }
     if (!mac && !settings.keepInTray && entries.size === 0) app.quit();
   });
 
@@ -254,7 +271,7 @@ function contextMenu(e, p) {
 }
 
 function showMain() {
-  if (!mainWin) return createWindow();
+  if (!mainWin || mainWin.isDestroyed()) return createWindow();
   if (mainWin.isMinimized()) mainWin.restore();
   mainWin.show();
   mainWin.focus();
