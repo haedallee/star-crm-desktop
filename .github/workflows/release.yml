@@ -11,6 +11,7 @@ jobs:
   build:
     strategy:
       fail-fast: false
+      max-parallel: 1  # 두 빌드가 동시에 릴리스를 만들다 부딪히지 않게
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}

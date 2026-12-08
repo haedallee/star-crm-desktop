@@ -19,5 +19,6 @@ CRM 사이트를 감싸는 방식이라 사이트가 바뀌면 프로그램에�
 
 ## 새 버전 내기 (관리자용)
 
-`package.json`의 `version`을 올리고 같은 번호로 `v` 태그(예: `v1.0.1`)를 올리면
-GitHub Actions가 윈도우·맥 설치 파일을 만들어 릴리스에 올립니다.
+`package.json`의 `version`을 올린 뒤, GitHub의 Actions → Release → **Run workflow**를 누르면
+윈도우·맥 설치 파일을 만들어 `v버전` 릴리스로 올립니다(`v` 태그를 올려도 됩니다).
+CRM 화면만 바뀐 경우에는 새 버전을 낼 필요가 없습니다.
