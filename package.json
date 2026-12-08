@@ -1,0 +1,61 @@
+{
+  "name": "star-crm-desktop",
+  "productName": "스타리뷰 CRM",
+  "version": "1.0.0",
+  "description": "스타리뷰 내부 CRM (crm.starreview.co.kr) PC 프로그램",
+  "author": "스타리뷰",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "kr.co.starreview.crm",
+    "productName": "스타리뷰 CRM",
+    "executableName": "StarReviewCRM",
+    "artifactName": "StarReview-CRM-${os}-${version}.${ext}",
+    "files": ["src/**/*", "build/icon.png", "package.json"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "StarReview-CRM-Setup-${version}.${ext}",
+      "shortcutName": "스타리뷰 CRM",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["universal"] },
+        { "target": "zip", "arch": ["universal"] }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.business",
+      "identity": null
+    },
+    "dmg": { "artifactName": "StarReview-CRM-Mac-${version}.${ext}" },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "haedallee",
+        "repo": "star-crm-desktop",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

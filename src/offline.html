@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>스타리뷰 CRM</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;background:#f7f6f3;color:#1c1b19;
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-0.01em}
+  .box{text-align:center;max-width:360px;padding:24px}
+  h1{font-size:20px;margin:0 0 8px}
+  p{color:#77736a;font-size:14.5px;line-height:1.6;margin:0 0 20px}
+  button{border:0;border-radius:6px;background:#1c1b19;color:#fff;font:inherit;font-weight:600;font-size:14px;padding:9px 16px;cursor:pointer}
+  button:hover{background:#000}
+  small{display:block;margin-top:14px;color:#77736a;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>CRM에 연결하지 못했어요</h1>
+  <p>인터넷 연결을 확인한 뒤 다시 시도해 주세요.<br>연결되면 자동으로 다시 열려요.</p>
+  <button id="retry">다시 연결</button>
+  <small id="sub"></small>
+</div>
+<script>
+  const to = new URLSearchParams(location.search).get("to") || "";
+  const retry = () => window.starCrm && window.starCrm.retry(to);
+  document.getElementById("retry").onclick = retry;
+  window.addEventListener("online", retry);
+  let n = 30;
+  const sub = document.getElementById("sub");
+  setInterval(() => { n -= 1; if (n <= 0) { n = 30; retry(); } sub.textContent = n + "초 뒤에 다시 시도해요"; }, 1000);
+</script>
+</body>
+</html>
