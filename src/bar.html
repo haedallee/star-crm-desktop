@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<style>
+  :root { --brand:#00463c; --brand-dark:#003029; --soft:#e6f5c8; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--brand); color:#fff; user-select:none;
+    font:13px/1 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:-0.01em; }
+  .bar { height:100%; display:flex; align-items:center; gap:6px; padding:0 8px 0 12px; -webkit-app-region:drag; }
+  .mac .bar { padding-left:84px; }
+  .win .bar { padding-right:146px; } /* 최소화·최대화·닫기 자리 */
+  .linux .bar { padding-right:120px; }
+  .brand { display:flex; align-items:center; gap:8px; margin-right:6px; font-weight:700; font-size:13.5px; white-space:nowrap; }
+  .brand svg { width:18px; height:18px; }
+  .brand small { font-weight:500; color:rgba(255,255,255,.55); font-size:12px; }
+  button { -webkit-app-region:no-drag; border:0; background:transparent; color:#fff; font:inherit; cursor:pointer;
+    height:28px; min-width:28px; padding:0 8px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  button:hover:not(:disabled) { background:rgba(255,255,255,.12); }
+  button:disabled { opacity:.35; cursor:default; }
+  button svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .sep { width:1px; height:16px; background:rgba(255,255,255,.18); margin:0 4px; }
+  .title { flex:1; min-width:0; text-align:center; color:rgba(255,255,255,.8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 12px; }
+  .search { -webkit-app-region:no-drag; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); color:rgba(255,255,255,.78);
+    height:28px; width:230px; justify-content:flex-start; padding:0 10px; border-radius:7px; }
+  .search:hover { background:rgba(255,255,255,.16) !important; }
+  .search kbd { margin-left:auto; font:inherit; font-size:11.5px; color:rgba(255,255,255,.55); }
+  .update { background:var(--soft); color:var(--brand); font-weight:700; padding:0 11px; display:none; }
+  .update:hover:not(:disabled) { background:#fff; }
+  .update.on { display:inline-flex; }
+  .update i { width:7px; height:7px; border-radius:50%; background:#0b7a4b; }
+  .spin { animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2.5l2.8 6.1 6.7.7-5 4.5 1.4 6.6L12 17l-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z"/></svg>
+    스타리뷰 CRM
+  </div>
+  <button id="back" title="뒤로 (Alt+←)"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button id="forward" title="앞으로 (Alt+→)"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  <button id="reload" title="새로고침 (F5)"><svg id="reload-ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  <button id="home" title="홈 (Ctrl+1)"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg></button>
+  <div class="title" id="title"></div>
+  <button class="search" id="search" title="업체 빠른 검색">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    업체 검색 <kbd id="kbd">Ctrl K</kbd>
+  </button>
+  <button class="update" id="update" title="새 버전을 설치하고 다시 시작해요"><i></i><span id="update-text">업데이트</span></button>
+  <div class="sep"></div>
+  <button id="newwin" title="새 창 (Ctrl+N)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="13" height="13" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg></button>
+  <button id="menu" title="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<script>
+  const b = window.bar;
+  document.documentElement.className = b.platform === "darwin" ? "mac" : b.platform === "win32" ? "win" : "linux";
+  if (b.platform === "darwin") document.getElementById("kbd").textContent = "⌘K";
+  ["back", "forward", "reload", "home", "search", "update", "newwin", "menu"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", () => b.send(id));
+  });
+  b.onState((s) => {
+    document.getElementById("title").textContent = s.title || "";
+    document.getElementById("back").disabled = !s.canGoBack;
+    document.getElementById("forward").disabled = !s.canGoForward;
+    document.getElementById("reload-ic").classList.toggle("spin", !!s.loading);
+    const u = document.getElementById("update");
+    u.classList.toggle("on", !!s.update);
+    document.getElementById("update-text").textContent = s.update ? "업데이트 " + s.update : "업데이트";
+  });
+</script>
+</body>
+</html>
