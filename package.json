@@ -54,7 +54,7 @@
         "provider": "github",
         "owner": "haedallee",
         "repo": "star-crm-desktop",
-        "releaseType": "release"
+        "releaseType": "draft"
       }
     ]
   }

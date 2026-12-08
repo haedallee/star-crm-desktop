@@ -8,7 +8,8 @@ on:
 permissions:
   contents: write
 jobs:
-  # 릴리스를 먼저 하나 만들어 두고(이미 있으면 그대로) 윈도우·맥이 거기에 파일을 올린다.
+  # 릴리스를 초안으로 먼저 만들어 두고 윈도우·맥이 거기에 파일을 올린 뒤, 다 올라가면 공개한다.
+  # (공개된 채로 빌드하면 그 사이 업데이트를 확인한 프로그램이 latest.yml을 못 찾는다)
   prepare:
     runs-on: ubuntu-latest
     steps:
@@ -18,7 +19,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V="v$(node -p "require('./package.json').version")"
-          gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --target "$GITHUB_SHA" --title "$V" --notes "스타리뷰 CRM $V"
+          gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --draft --target "$GITHUB_SHA" --title "$V" --notes "스타리뷰 CRM $V"
   build:
     needs: prepare
     strategy:
@@ -38,3 +39,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          gh release edit "$V" --draft=false --latest
