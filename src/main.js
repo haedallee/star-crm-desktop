@@ -4,7 +4,7 @@
 //
 // 창 구조: 기본 제목 표시줄·메뉴 줄 대신, 위쪽 40px은 프로그램 자체 제목 표시줄(bar.html),
 // 그 아래는 CRM 화면이다. 윈도우의 최소화·최대화·닫기 버튼은 제목 표시줄 오른쪽에 얹는다.
-const { app, BaseWindow, WebContentsView, Menu, Tray, shell, dialog, ipcMain, clipboard, globalShortcut, nativeImage } = require("electron");
+const { app, BaseWindow, WebContentsView, Menu, Tray, shell, dialog, ipcMain, clipboard, globalShortcut, nativeImage, session } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { overlayScript, bannerScript, removeBannerScript } = require("./inject");
@@ -142,6 +142,7 @@ function createWindow(url = CRM_URL, isMain = true) {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      backgroundThrottling: false, // 알림 영역에 숨겨 둬도 느려지지 않게: 다시 열면 바로 반응
     },
   });
   crm.setBackgroundColor("#f1f3ef");
@@ -170,9 +171,10 @@ function createWindow(url = CRM_URL, isMain = true) {
     win.show();
     wc.focus();
   };
-  wc.once("did-finish-load", show);
+  // 속도: 사진·글꼴까지 다 받을 때(did-finish-load)까지 기다리지 않고 화면 뼈대가 오면 바로 창을 띄움
+  wc.once("dom-ready", show);
   wc.once("did-fail-load", show);
-  setTimeout(() => !win.isDestroyed() && show(), 4000); // 느린 인터넷에서도 창은 먼저 보이게
+  setTimeout(() => !win.isDestroyed() && show(), 1500); // 느린 인터넷에서도 창은 먼저 보이게
 
   wc.on("did-finish-load", () => {
     if (isMain) wc.setZoomLevel(s.zoom || 0);
@@ -612,6 +614,10 @@ function installUpdate() {
 }
 
 app.whenReady().then(() => {
+  // 속도: 창을 만드는 동안 CRM 서버와 미리 연결해 둠
+  try {
+    session.defaultSession.preconnect({ url: CRM_URL, numSockets: 4 });
+  } catch {}
   refreshMenus();
   createWindow();
   setupTray();
